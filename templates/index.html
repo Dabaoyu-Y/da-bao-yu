@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 学习助手</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <!-- ============ 顶部标题栏 ============ -->
+  <header class="header">
+    <button id="theme-toggle" class="theme-toggle" title="切换深色/浅色模式" aria-label="切换主题">&#x1F319;</button>
+    <h1>AI 学习助手</h1>
+    <p class="subtitle">智能问答 · 对话记录 · 笔记管理 · 测验生成 · 概念讲解 · 学习路径</p>
+  </header>
+
+  <!-- ============ 标签导航 ============ -->
+  <nav id="tab-nav" class="tabs">
+    <button class="tab active" data-tab="ask">智能问答</button>
+    <button class="tab" data-tab="chat">对话记录</button>
+    <button class="tab" data-tab="notes">学习笔记</button>
+    <button class="tab" data-tab="quiz">生成测验</button>
+    <button class="tab" data-tab="explain">概念讲解</button>
+    <button class="tab" data-tab="learning-path">学习路径</button>
+  </nav>
+
+  <!-- ============ 主内容区 ============ -->
+  <main class="main">
+
+    <!-- 面板 1：智能问答 — ChatGPT 风格对话界面 -->
+    <section id="panel-ask" class="panel active">
+      <!-- 对话消息滚动区 -->
+      <div class="c-conversation" id="c-conversation">
+        <!-- 欢迎消息 -->
+        <div class="c-empty" id="c-empty">
+          <div class="c-empty-icon">&#x2728;</div>
+          <div class="c-empty-title">有什么可以帮你？</div>
+          <div class="c-empty-sub">输入你的问题，获取 AI 详细解答和自动摘要</div>
+          <div class="c-suggestions">
+            <button class="c-suggest-chip" data-q="请用通俗的方式解释什么是 RESTful API 及其设计原则">RESTful API 设计原则</button>
+            <button class="c-suggest-chip" data-q="什么是 Python 闭包？请给出代码示例">Python 闭包详解</button>
+            <button class="c-suggest-chip" data-q="如何理解面向对象编程中的继承和多态？">面向对象：继承与多态</button>
+            <button class="c-suggest-chip" data-q="请解释递归的核心思想并用一个简单例子说明">递归算法入门</button>
+          </div>
+        </div>
+        <!-- 动态消息容器 -->
+        <div id="c-messages"></div>
+        <!-- 内联 loading -->
+        <div class="c-typing" id="c-typing">
+          <div class="c-typing-avatar">&#x1F916;</div>
+          <div class="c-typing-bubble">
+            <span class="c-typing-dot"></span>
+            <span class="c-typing-dot"></span>
+            <span class="c-typing-dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部固定输入栏 -->
+      <div class="c-input-bar">
+        <div class="c-input-inner">
+          <textarea id="ask-input" class="c-input" rows="1" maxlength="2000"
+            placeholder="输入你的问题... (Enter 发送，Shift+Enter 换行)"></textarea>
+          <button id="ask-send" class="c-send-btn" title="发送">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M2 10L18 2L10 18L9 11L2 10Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="c-input-hint">
+          <span id="ask-char-count">0 / 2000</span>
+          <span>AI 学习助手 · 回答由 GPT 生成</span>
+        </div>
+        <div id="ask-validation" class="c-validation-msg"></div>
+      </div>
+    </section>
+
+    <!-- 面板 2：对话记录 -->
+    <section id="panel-chat" class="panel">
+      <div id="chat-messages" class="chat-box">
+        <div class="chat-placeholder">在下方输入你的学习问题，AI 助手将为你解答</div>
+      </div>
+      <div class="chat-input-area">
+        <textarea id="chat-input" class="input" rows="3" placeholder="输入你的学习问题，按 Enter 发送..."></textarea>
+        <button id="chat-send" class="btn btn-primary">发送</button>
+      </div>
+    </section>
+
+    <!-- 面板 3：学习笔记 -->
+    <section id="panel-notes" class="panel">
+      <div class="toolbar">
+        <button id="notes-new-btn" class="btn btn-primary">+ 新建笔记</button>
+        <input id="notes-search" class="input" placeholder="搜索笔记..." style="max-width:300px">
+        <div class="toolbar-actions">
+          <button id="notes-export-md-btn" class="btn-export" title="导出为 Markdown">📥 导出 .md</button>
+          <button id="notes-export-json-btn" class="btn-export" title="导出为 JSON">📦 导出 .json</button>
+        </div>
+      </div>
+      <div id="notes-list" class="cards-grid"></div>
+    </section>
+
+    <!-- 面板 3：生成测验 -->
+    <section id="panel-quiz" class="panel">
+      <div class="form-card">
+        <div class="form-group">
+          <label>测验主题</label>
+          <input id="quiz-topic" class="input" placeholder="例如：Python 基础、高等数学、中国历史">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>难度</label>
+            <select id="quiz-difficulty" class="input">
+              <option value="easy">简单</option>
+              <option value="medium" selected>中等</option>
+              <option value="hard">困难</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>题目数量（1-20）</label>
+            <input id="quiz-count" class="input" type="number" min="1" max="20" value="5">
+          </div>
+        </div>
+        <button id="quiz-generate-btn" class="btn btn-primary">生成测验</button>
+      </div>
+      <div id="quiz-result" class="quiz-result"></div>
+    </section>
+
+    <!-- 面板 4：概念讲解 -->
+    <section id="panel-explain" class="panel">
+      <div class="form-card">
+        <div class="form-group">
+          <label>概念名称</label>
+          <input id="explain-concept" class="input" placeholder="例如：递归、面向对象、RESTful API、闭包">
+        </div>
+        <div class="form-group">
+          <label>讲解深度</label>
+          <select id="explain-level" class="input">
+            <option value="beginner">零基础入门</option>
+            <option value="intermediate" selected>中级难度</option>
+            <option value="advanced">高级进阶</option>
+          </select>
+        </div>
+        <button id="explain-btn" class="btn btn-primary">开始讲解</button>
+      </div>
+      <div id="explain-result" class="markdown-body"></div>
+    </section>
+
+    <!-- 面板 5：学习路径 -->
+    <section id="panel-learning-path" class="panel">
+      <div class="form-card">
+        <div class="form-group">
+          <label>学习方向</label>
+          <input id="path-topic" class="input" placeholder="例如：Web 全栈开发、机器学习、数据分析">
+        </div>
+        <div class="form-group">
+          <label>当前水平</label>
+          <select id="path-level" class="input">
+            <option value="beginner">零基础</option>
+            <option value="intermediate">有一定基础</option>
+            <option value="advanced">进阶水平</option>
+          </select>
+        </div>
+        <button id="path-btn" class="btn btn-primary">生成学习路径</button>
+      </div>
+      <div id="path-result" class="markdown-body"></div>
+    </section>
+
+  </main>
+
+  <!-- ============ 笔记编辑模态框 ============ -->
+  <div id="notes-editor" class="modal" style="display:none">
+    <div class="modal-content">
+      <h3 id="notes-editor-title">新建笔记</h3>
+      <div class="form-group">
+        <label>标题</label>
+        <input id="notes-title-input" class="input" placeholder="笔记标题">
+      </div>
+      <div class="form-group">
+        <label>内容</label>
+        <textarea id="notes-content-input" class="input" rows="8" placeholder="笔记内容（支持 Markdown 格式）"></textarea>
+      </div>
+      <div class="form-group">
+        <label>标签（逗号分隔）</label>
+        <input id="notes-tags-input" class="input" placeholder="例如：Python, 算法, 面试">
+      </div>
+      <div class="modal-actions">
+        <button id="notes-save-btn" class="btn btn-primary">保存</button>
+        <button id="notes-cancel-btn" class="btn">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 加载遮罩层 ============ -->
+  <div id="loading-overlay" class="loading-overlay" style="display:none">
+    <div class="spinner"></div>
+    <p>AI 正在思考中，请稍候...</p>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+
+</html>
